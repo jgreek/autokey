@@ -44,15 +44,17 @@ class AutoKey:
             on_cmd_number=self._handle_cmd_number
         )
 
-    def _handle_triplet(self, pattern: str) -> None:
-        """Handle a detected triplet pattern."""
-        if pattern in self.config:
-            self.listener.undo_triplet()
-            if self.executor.execute(self.config[pattern]):
-                description = self.display.get_description(pattern, self.config[pattern])
-                self.history_tracker.update(pattern, description)
-                timestamp = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
-                print(f"[{timestamp}] {pattern} {description}")
+    def _handle_triplet(self, pattern: str) -> bool:
+        """Handle a detected triplet pattern. Returns True if the pattern matched."""
+        if pattern not in self.config:
+            return False
+        self.listener.undo_triplet()
+        if self.executor.execute(self.config[pattern]):
+            description = self.display.get_description(pattern, self.config[pattern])
+            self.history_tracker.update(pattern, description)
+            timestamp = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+            print(f"[{timestamp}] {pattern} {description}")
+        return True
 
     def _handle_function_key(self, key_name: str) -> None:
         """Handle a function key press."""

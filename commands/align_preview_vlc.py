@@ -5,6 +5,8 @@ import os
 import shutil
 from datetime import datetime
 
+from paths import PICTURES_DIR
+
 
 def transfer_files_to_yearly_archive(source_dir: str, destination_base: str) -> None:
     """
@@ -136,7 +138,7 @@ def run_preview_vlc_sequence() -> None:
 if __name__ == "__main__":
     # Example usage of both functions
     source_dir = "/Users/johngreek/Desktop"
-    destination_base = "/Users/johngreek/Archives/pictures"
+    destination_base = PICTURES_DIR
 
     # First copy the files
     transfer_files_to_yearly_archive(source_dir, destination_base)

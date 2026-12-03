@@ -10,9 +10,17 @@ TRIPLET_TIMEOUT = 5.0
 class KeyboardListener:
     """Handles pynput keyboard listening and pattern detection."""
 
+    MODIFIER_KEYS = {
+        keyboard.Key.shift, keyboard.Key.shift_l, keyboard.Key.shift_r,
+        keyboard.Key.alt, keyboard.Key.alt_l, keyboard.Key.alt_r,
+        keyboard.Key.ctrl, keyboard.Key.ctrl_l, keyboard.Key.ctrl_r,
+        keyboard.Key.cmd, keyboard.Key.cmd_l, keyboard.Key.cmd_r,
+        keyboard.Key.caps_lock,
+    }
+
     def __init__(
         self,
-        on_triplet: Callable[[str], None],
+        on_triplet: Callable[[str], bool],
         on_function_key: Callable[[str], None],
         on_cmd_number: Callable[[str], None]
     ):
@@ -66,12 +74,17 @@ class KeyboardListener:
 
                 if len(self.last_three_keys) == 3:
                     pattern = ''.join(self.last_three_keys)
-                    self.last_three_keys.clear()
-                    self.on_triplet(pattern)
+                    if self.on_triplet(pattern):
+                        # Start fresh so leftover keys can't combine with the
+                        # next keystrokes (e.g. 'yyy' then 'yy2' re-firing 'yyy').
+                        self.last_three_keys.clear()
 
         elif isinstance(key, keyboard.Key):
             if key.name.startswith('f') and key.name[1:].isdigit():
                 self.on_function_key(key.name)
+            if key not in self.MODIFIER_KEYS:
+                # Backspace, enter, arrows etc. break any in-progress triplet.
+                self.last_three_keys.clear()
 
         self.current_keys.add(key)
 
