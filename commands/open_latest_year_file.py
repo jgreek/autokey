@@ -1,18 +1,8 @@
-"""Open the most recent file from the current year's picture archive.
-
-Usage:
-  script.py            # current year
-"""
+"""qqy: open the most recent file from the current year's picture archive."""
 
 import datetime
-import subprocess
 
-from paths import PICTURES_DIR
+from paths import year_dir
+from vlc_controller import open_most_recent
 
-year = datetime.datetime.now().year
-
-subprocess.run([
-    '/Users/johngreek/dev/autokey/.venv/bin/python',
-    '/Users/johngreek/dev/autokey/commands/vlc_controller.py',
-    '--folder', f'{PICTURES_DIR}/{year}',
-], check=False)
+open_most_recent(year_dir(datetime.datetime.now().year))

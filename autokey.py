@@ -1,10 +1,5 @@
-"""AutoKey - backward-compatible wrapper.
+"""Entry point: python autokey.py [--config FILE]."""
 
-This module provides backward compatibility for existing scripts.
-The actual implementation is in the autokey package.
-"""
-
-from autokey import AutoKey
 from autokey.main import main
 
 if __name__ == "__main__":

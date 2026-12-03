@@ -16,11 +16,10 @@ import argparse
 import datetime
 import json
 import shutil
-from pathlib import Path
 
-from paths import PICTURES_DIR
+from paths import IMAGE_UTILS_DIR, year_dir
 
-LOG_DIR = Path('/Users/johngreek/dev/image_utils/logs')
+LOG_DIR = IMAGE_UTILS_DIR / 'logs'
 IMAGE_LOG = LOG_DIR / 'image_log.json'
 TIME_FMT = '%Y-%m-%d %H:%M:%S'
 
@@ -81,17 +80,16 @@ def kill_minutes(minutes):
 
 
 def kill_year():
-    # Must match the -d value xxr.py passes for yyy, since image_log.json is keyed by that string.
-    year_dir = f'{PICTURES_DIR}/{datetime.datetime.now().year}'
+    folder = year_dir(datetime.datetime.now().year)
     log_data = load(IMAGE_LOG)
-    count = len(log_data.get(year_dir, []))
+    count = len(log_data.get(folder, []))
     if not count:
-        print(f'kill year: nothing viewed in {year_dir}')
+        print(f'kill year: nothing viewed in {folder}')
         return
     backup()
-    log_data[year_dir] = []
+    log_data[folder] = []
     save(IMAGE_LOG, log_data)
-    print(f'kill year: reset {count} viewed images in {year_dir}')
+    print(f'kill year: reset {count} viewed images in {folder}')
 
 
 parser = argparse.ArgumentParser()

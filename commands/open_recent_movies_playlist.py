@@ -1,36 +1,14 @@
 #!/usr/bin/env python3
 """Build a playlist of movies added in the last 12 months, play it in VLC, and open the stats report in Brave."""
 
-import os
 import subprocess
 import sys
 import time
-from pathlib import Path
 
-from movie_stats import build_report
+from movie_stats import build_report, recent_movies
+from paths import MOVIES_DIR, PLAYLISTS_DIR
 
-MOVIES_DIR = Path("/Users/johngreek/Archives/movies")
-PLAYLIST_PATH = Path("/Users/johngreek/Archives/playlists/vplaylist_recent.m3u")
-VIDEO_EXTS = {".mp4", ".m4v", ".mkv", ".mov", ".avi", ".mpg", ".mpeg", ".wmv", ".flv", ".webm"}
-MAX_AGE_SECONDS = 365 * 24 * 60 * 60
-
-
-def added_time(st: os.stat_result) -> float:
-    # Birth time reflects when the file landed in the dir; fall back to mtime.
-    return getattr(st, "st_birthtime", st.st_mtime)
-
-
-def recent_movies() -> list[Path]:
-    cutoff = time.time() - MAX_AGE_SECONDS
-    found = []
-    for path in MOVIES_DIR.rglob("*"):
-        if path.suffix.lower() not in VIDEO_EXTS or not path.is_file():
-            continue
-        t = added_time(path.stat())
-        if t >= cutoff:
-            found.append((t, path))
-    found.sort(reverse=True)  # newest first
-    return [p for _, p in found]
+PLAYLIST_PATH = PLAYLISTS_DIR / "vplaylist_recent.m3u"
 
 
 def main() -> int:

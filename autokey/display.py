@@ -1,6 +1,6 @@
 """Cheat sheet display for AutoKey."""
 
-from typing import Dict, List, Any
+from typing import Any, Callable, Dict, List
 
 
 class CheatSheetPrinter:
@@ -16,67 +16,33 @@ class CheatSheetPrinter:
         print("AutoKey Cheat Sheet".center(60))
         print("=" * 60)
 
-        self._print_triplet_commands()
-        self._print_function_key_commands()
-        self._print_cmd_number_shortcuts()
+        self._print_section("Triplet Commands", lambda k: len(k) == 3)
+        self._print_section("Function Key Commands", lambda k: k.startswith('f') and k[1:].isdigit(), upper=True)
+        self._print_section("Command + Number Shortcuts", lambda k: k.startswith('cmd+'))
         self._print_dock_commands()
 
         print("\n" + "=" * 60)
 
-    def _print_triplet_commands(self) -> None:
-        """Print triplet command section."""
-        print("\nTriplet Commands:")
+    def _print_section(self, title: str, matches: Callable[[str], bool], upper: bool = False) -> None:
+        """Print the config entries whose key matches."""
+        print(f"\n{title}:")
         print("-" * 60)
-        for key, commands in self.config.items():
-            if len(key) == 3:
-                desc = self.get_description(key, commands)
-                print(f"{key:<10} {desc}")
-
-    def _print_function_key_commands(self) -> None:
-        """Print function key command section."""
-        print("\nFunction Key Commands:")
-        print("-" * 60)
-        for key, commands in self.config.items():
-            if key.startswith('f') and key[1:].isdigit():
-                desc = self.get_description(key, commands)
-                print(f"{key.upper():<10} {desc}")
-
-    def _print_cmd_number_shortcuts(self) -> None:
-        """Print Command + number shortcuts section."""
-        print("\nCommand + Number Shortcuts:")
-        print("-" * 60)
-        for key, commands in self.config.items():
-            if key.startswith('cmd+'):
-                desc = self.get_description(key, commands)
-                print(f"{key:<10} {desc}")
+        for key, command_config in self.config.items():
+            if matches(key):
+                label = key.upper() if upper else key
+                print(f"{label:<10} {self.get_description(key, command_config)}")
 
     def _print_dock_commands(self) -> None:
         """Print dock commands section."""
         print("\nDock Commands (Function Keys):")
         print("-" * 60)
-        for i, app in enumerate(self.dock_apps, 1):
-            if i <= 12:
-                print(f"F{i:<9} Activate {app}")
+        for i, app in enumerate(self.dock_apps[:12], 1):
+            print(f"F{i:<9} Activate {app}")
 
-    def get_description(self, key: str, command_config: Any) -> str:
+    def get_description(self, key: str, command_config: Dict[str, Any]) -> str:
         """Get a human-readable description for a command."""
-        if isinstance(command_config, list):
-            command = command_config[0]
-            if 'activate_command' in command:
-                return f"Activate {command['activate_command']}"
-            elif 'iterm_command' in command:
-                return f"iTerm: {command['iterm_command'][:30]}..."
-            elif 'python_command' in command:
-                return f"Python: {command['python_command']}"
-            elif 'url' in command:
-                browser = command.get('browser', 'default')
-                return f"URL: {command['url']} ({browser})"
-            return "Unknown command"
-
-        if "commands" in command_config:
-            commands = command_config["commands"]
-            if commands and 'url' in commands[0]:
-                browser = commands[0].get('browser', 'default')
-                return f"{command_config.get('description', 'URL')} ({browser})"
-
+        commands = command_config.get("commands", [])
+        if commands and 'url' in commands[0]:
+            browser = commands[0].get('browser', 'default')
+            return f"{command_config.get('description', 'URL')} ({browser})"
         return command_config.get("description", "No description provided")

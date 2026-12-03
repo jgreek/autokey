@@ -1,4 +1,4 @@
-"""Open a year's pictures archive in VLC.
+"""Open images from a year's pictures archive in Preview (via image_utils), then arrange windows.
 
 Usage:
   script.py --offset -1          # last year (relative)
@@ -7,10 +7,11 @@ Usage:
 """
 
 import argparse
-import subprocess
 import datetime
+import subprocess
 
-from paths import PICTURES_DIR
+import align_preview_vlc
+from paths import IMAGE_UTILS_DIR, IMAGE_UTILS_PYTHON, year_dir
 
 parser = argparse.ArgumentParser()
 group = parser.add_mutually_exclusive_group()
@@ -23,14 +24,11 @@ args = parser.parse_args()
 year = args.year if args.year else datetime.datetime.now().year + args.offset
 
 subprocess.run([
-    '/Users/johngreek/dev/image_utils/.venv/bin/python',
-    '/Users/johngreek/dev/image_utils/utils.py',
-    '-d', f'{PICTURES_DIR}/{year}',
+    IMAGE_UTILS_PYTHON,
+    IMAGE_UTILS_DIR / 'utils.py',
+    '-d', year_dir(year),
     '-s', args.sort,
     '-n', str(args.count),
 ], check=False)
 
-subprocess.run([
-    '/Users/johngreek/dev/autokey/.venv/bin/python',
-    '/Users/johngreek/dev/autokey/commands/align_preview_vlc.py',
-], check=False)
+align_preview_vlc.main()

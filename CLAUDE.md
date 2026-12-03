@@ -15,7 +15,6 @@ AutoKey is a macOS automation tool that provides custom keyboard shortcuts using
 - **config.json**: Command definitions using new format with descriptions and command arrays
 - **commands/**: Directory containing utility scripts called by shortcuts
 - **data/triplet_history.csv**: Usage tracking for triplet commands
-- **keyboard_rec.py**: Keyboard recording functionality
 
 ### Key Architecture Patterns
 
@@ -54,7 +53,7 @@ pip install pynput
     "description": "Human readable description",
     "commands": [
       {"activate_command": "AppName", "window": "WindowName", "delay": 2},
-      {"python_command": "/path/to/python /path/to/script.py args"},
+      {"python_command": "{autokey_python} {commands_dir}/script.py args"},
       {"url": "https://example.com"}
     ]
   }
@@ -64,7 +63,7 @@ pip install pynput
 ### Command Types
 - **activate_command**: Activates macOS applications via AppleScript
 - **iterm_command**: Executes commands in new iTerm windows
-- **python_command**: Runs Python scripts with full interpreter path
+- **python_command**: Runs `<interpreter> <script> [args]`; `{placeholder}` paths (see `PLACEHOLDERS` in commands/paths.py) are filled in when config.json loads
 - **url**: Opens URLs in default browser
 
 ### Key Patterns
@@ -81,6 +80,7 @@ pip install pynput
 - **macOS Dock**: Function keys map to Dock applications
 
 ### File Dependencies
+- Machine-specific folders live in commands/paths.py (env var > gitignored local_paths.json > home defaults); never hardcode /Users/... paths
 - Configuration auto-creates if missing
 - History tracking requires data/ directory
 - Commands directory contains utility scripts
@@ -89,6 +89,5 @@ pip install pynput
 
 - Uses pynput for cross-platform keyboard listening
 - AppleScript integration requires macOS accessibility permissions
-- Python commands execute with custom PYTHONPATH and environment
+- Python commands run with the script's folder on PYTHONPATH; their output is discarded and errors printed
 - Undo functionality uses Cmd+Z to remove typed triplets
-- Thread-safe command execution with output streaming

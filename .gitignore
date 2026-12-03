@@ -167,4 +167,5 @@ data/cheat_sheet.html
 speech.mp3
 data/
 commands/data/
-AutoKey.app/
+.DS_Store
+local_paths.json

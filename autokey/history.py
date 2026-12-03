@@ -3,7 +3,7 @@
 import csv
 from datetime import datetime
 from pathlib import Path
-from typing import Dict, Any
+from typing import Dict
 
 
 class HistoryTracker:
@@ -35,30 +35,18 @@ class HistoryTracker:
 
         self._write_history(history)
 
-    def get_stats(self) -> Dict[str, Any]:
-        """Return the current history statistics."""
-        return self._read_history()
-
     def _read_history(self) -> Dict[str, Dict[str, str]]:
         """Read history from CSV file."""
-        history = {}
-        if self.history_path.exists():
-            with open(self.history_path, 'r', newline='', encoding='utf-8') as f:
-                reader = csv.DictReader(f)
-                for row in reader:
-                    history[row['key']] = row
-        return history
+        if not self.history_path.exists():
+            return {}
+        with open(self.history_path, 'r', newline='', encoding='utf-8') as f:
+            return {row['key']: row for row in csv.DictReader(f)}
 
     def _write_history(self, history: Dict[str, Dict[str, str]]) -> None:
         """Write history to CSV file, sorted by count descending."""
-        sorted_rows = sorted(
-            history.values(),
-            key=lambda r: (-int(r['count']), r['last used']),
-            reverse=False
-        )
+        sorted_rows = sorted(history.values(), key=lambda r: (-int(r['count']), r['last used']))
 
         with open(self.history_path, 'w', newline='', encoding='utf-8') as f:
             writer = csv.DictWriter(f, fieldnames=['key', 'count', 'last used', 'description'])
             writer.writeheader()
-            for row in sorted_rows:
-                writer.writerow(row)
+            writer.writerows(sorted_rows)

@@ -12,7 +12,8 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from urllib.parse import quote
 
-MOVIES_DIR = Path("/Users/johngreek/Archives/movies")
+from paths import MOVIES_DIR
+
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 CACHE_PATH = DATA_DIR / "movie_probe_cache.json"
 REPORT_PATH = DATA_DIR / "movie_stats.html"
@@ -30,6 +31,18 @@ def find_movies() -> list[Path]:
             if p.suffix.lower() in VIDEO_EXTS:
                 movies.append(p)
     return movies
+
+
+def added_time(st: os.stat_result) -> datetime:
+    """When the file landed in the archive: birth time, falling back to mtime."""
+    return datetime.fromtimestamp(getattr(st, "st_birthtime", st.st_mtime))
+
+
+def recent_movies() -> list[Path]:
+    """Movies added within WINDOW, newest first."""
+    cutoff = datetime.now() - WINDOW
+    dated = [(added_time(p.stat()), p) for p in find_movies()]
+    return [p for added, p in sorted(dated, reverse=True) if added >= cutoff]
 
 
 def probe(path: Path) -> dict:
@@ -65,7 +78,7 @@ def collect() -> list[dict]:
     movies, to_probe = [], []
     for p in find_movies():
         st = p.stat()
-        added = datetime.fromtimestamp(getattr(st, "st_birthtime", st.st_mtime))
+        added = added_time(st)
         if added < cutoff:
             continue
         key = f"{p}|{st.st_size}|{int(st.st_mtime)}"

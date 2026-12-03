@@ -1,8 +1,27 @@
 """Configuration management for AutoKey."""
 
 import json
+import re
 from pathlib import Path
 from typing import Dict, Any
+
+from commands.paths import PLACEHOLDERS
+
+_PLACEHOLDER = re.compile(r"\{([a-z_]+)\}")
+_HOME_PREFIX = re.compile(r"(?<!\S)~(?=/)")
+
+
+def expand_paths(value: str) -> str:
+    """Fill in {placeholder} paths (see commands/paths.py) and leading ~/ in a command string."""
+    def fill(match):
+        name = match.group(1)
+        if name not in PLACEHOLDERS:
+            print(f"Warning: unknown placeholder {{{name}}} in config: {value}")
+            return match.group(0)
+        return str(PLACEHOLDERS[name])
+
+    value = _PLACEHOLDER.sub(fill, value)
+    return _HOME_PREFIX.sub(str(Path.home()), value)
 
 
 class ConfigManager:
@@ -16,7 +35,7 @@ class ConfigManager:
         if not self.config_path.exists() or self.config_path.stat().st_size == 0:
             default_config = self._get_default_config()
             self.save(default_config)
-            return default_config
+            return self.expand(default_config)
 
         with open(self.config_path, 'r') as f:
             config = json.load(f)
@@ -27,7 +46,21 @@ class ConfigManager:
             print("Migrating config to new format...")
             self.save(migrated_config)
 
-        return migrated_config
+        return self.expand(migrated_config)
+
+    @staticmethod
+    def expand(config: Dict[str, Any]) -> Dict[str, Any]:
+        """Return a copy with path placeholders filled in. Never saved back to disk."""
+        return {
+            key: {
+                **entry,
+                "commands": [
+                    {k: expand_paths(v) if isinstance(v, str) else v for k, v in command.items()}
+                    for command in entry["commands"]
+                ],
+            }
+            for key, entry in config.items()
+        }
 
     def save(self, config: Dict[str, Any]) -> None:
         """Save configuration to file."""
@@ -64,7 +97,7 @@ class ConfigManager:
                 "description": "Run test script",
                 "commands": [
                     {
-                        "python_command": "/Users/user/venv/bin/python /path/to/script.py -n 5"
+                        "python_command": "{autokey_python} {commands_dir}/script.py -n 5"
                     }
                 ]
             }

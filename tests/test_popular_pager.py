@@ -3,6 +3,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "commands"))
 
+import pager  # noqa: E402
 import popular_pager  # noqa: E402
 
 
@@ -34,6 +35,6 @@ def test_rank_this_year_only_counts_views_since_jan_1():
 
 
 def test_pick_page_resets_daily_and_wraps():
-    assert popular_pager.pick_page({"date": "2026-11-26", "page": 3}, "2026-11-26", 10) == 3
-    assert popular_pager.pick_page({"date": "2026-11-25", "page": 3}, "2026-11-26", 10) == 0
-    assert popular_pager.pick_page({"date": "2026-11-26", "page": 12}, "2026-11-26", 10) == 2
+    assert pager.pick_page({"date": "2026-11-26", "page": 3}, "2026-11-26", 10) == 3
+    assert pager.pick_page({"date": "2026-11-25", "page": 3}, "2026-11-26", 10) == 0
+    assert pager.pick_page({"date": "2026-11-26", "page": 12}, "2026-11-26", 10) == 2

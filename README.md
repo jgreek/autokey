@@ -9,7 +9,7 @@ AutoKey is a Python-based tool that enhances your productivity by allowing you t
 - Command + number shortcuts (Cmd+1, Cmd+2, etc.)
 - Integration with Dock apps
 - iTerm2 command execution
-- Python script execution with real-time output
+- Python script execution
 - URL opening in default browser
 - Cheat sheet display for easy reference
 
@@ -18,7 +18,6 @@ AutoKey is a Python-based tool that enhances your productivity by allowing you t
 - Python 3.x
 - macOS
 - iTerm2 (for iTerm-specific commands)
-- Google Chrome (for Chrome-specific commands)
 
 ## Installation
 
@@ -53,32 +52,32 @@ Example `config.json`:
 
 ```json
 {
-  "aaa": [
-    {"activate_command": "ApplicationName"}
-  ],
-  "bbb": [
-    {"iterm_command": "echo 'Example command'", "window": "Example Window"}
-  ],
-  "ccc": [
-    {"activate_command": "IDE", "window": "ProjectName"}
-  ],
-  "ddd": [
-    {"activate_command": "ApplicationName", "window": "WindowName", "delay": 5}
-  ],
-  "eee": [
-    {"url": "example.com"}
-  ],
-  "fff": [
-    {"activate_command": "ApplicationName1", "delay": 2},
-    {"activate_command": "ApplicationName2", "window": ""}
-  ],
-  "ggg": [
-    {"activate_command": "MusicApp", "delay": 1}
-  ]
+  "aaa": {
+    "description": "Open the IDE on a project",
+    "commands": [{"activate_command": "IDE", "window": "ProjectName", "delay": 2}]
+  },
+  "bbb": {
+    "description": "Run a command in iTerm",
+    "commands": [{"iterm_command": "echo 'Example command'"}]
+  },
+  "ccc": {
+    "description": "Open a site",
+    "commands": [{"url": "example.com", "browser": "Safari"}]
+  },
+  "ddd": {
+    "description": "Run a script",
+    "commands": [{"python_command": "{autokey_python} {commands_dir}/xxr.py --offset 0"}]
+  }
 }
 ```
 
-This configuration demonstrates various types of commands and their structures, including activating applications, executing iTerm commands, opening URLs, and chaining multiple actions.
+### Paths
+
+Command strings can use `{placeholder}` paths instead of machine-specific absolute
+paths, e.g. `{autokey_python}`, `{commands_dir}`, `{pictures_dir}`, `{image_utils_python}`.
+The full list is `PLACEHOLDERS` in `commands/paths.py`. Folders default to locations under
+your home directory; override them in a gitignored `local_paths.json` (copy
+`local_paths.example.json`) or with `AUTOKEY_<NAME>` environment variables.
 
 ## Usage
 
@@ -100,9 +99,10 @@ When you run the script, it will display a cheat sheet of your configured shortc
 
 You can customize AutoKey by modifying the `config.json` file. The configuration supports the following types of commands:
 
-- `activate_command`: Activates a specified application
-- `iterm_command`: Executes a command in iTerm2
-- `url`: Opens or switches to a Chrome tab with the specified URL
+- `activate_command`: Activates a specified application (optionally a named `window`)
+- `iterm_command`: Executes a command in a new iTerm2 window
+- `url`: Opens a URL in the default browser, or the one named in `browser`
+- `python_command`: Runs `<interpreter> <script> [args]`; output is discarded, errors are printed
 
 You can combine these commands and add delays between actions to create complex sequences triggered by a single triplet.
 

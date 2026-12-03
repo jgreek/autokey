@@ -6,7 +6,7 @@ import shlex
 import time
 import threading
 from pathlib import Path
-from typing import Dict, Any, List, Optional, Callable
+from typing import Any, Callable, Dict, Optional
 
 from .applescript import activate_app
 
@@ -30,12 +30,7 @@ class CommandExecutor:
 
         self.last_execution_time = current_time
 
-        if isinstance(command_config, list):
-            commands = command_config
-        else:
-            commands = command_config.get("commands", [])
-
-        for command in commands:
+        for command in command_config.get("commands", []):
             self._execute_single(command)
             delay = command.get('delay', 0)
             if delay:
@@ -48,7 +43,7 @@ class CommandExecutor:
         if 'activate_command' in command:
             self.activate_app(command['activate_command'], command.get('window', ''))
         elif 'iterm_command' in command:
-            self.execute_iterm(command['iterm_command'], command.get('window', ''))
+            self.execute_iterm(command['iterm_command'])
         elif 'url' in command:
             self.open_url(command['url'], command.get('browser'))
         elif 'python_command' in command:
@@ -64,9 +59,7 @@ class CommandExecutor:
                 print("Expected format: /path/to/python /path/to/script.py [args...]")
                 return
 
-            python_interpreter = args[0]
-            script_path = args[1]
-            script_args = args[2:] if len(args) > 2 else []
+            python_interpreter, script_path = args[0], args[1]
 
             if not Path(python_interpreter).exists():
                 print(f"Warning: Python interpreter not found: {python_interpreter}")
@@ -78,34 +71,19 @@ class CommandExecutor:
 
             env = os.environ.copy()
             script_dir = str(Path(script_path).parent)
+            env['PYTHONPATH'] = os.pathsep.join(filter(None, [script_dir, env.get('PYTHONPATH')]))
 
-            if 'PYTHONPATH' in env:
-                env['PYTHONPATH'] = f"{script_dir}:{env['PYTHONPATH']}"
-            else:
-                env['PYTHONPATH'] = script_dir
-
+            # Script output is discarded; only errors are reported.
             process = subprocess.Popen(
-                [python_interpreter, script_path] + script_args,
-                env=env,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
-                text=True,
-                bufsize=1,
-                universal_newlines=True
+                args, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True
             )
 
-            def handle_output():
-                while True:
-                    process.stdout.readline()
-                    if process.poll() is not None:
-                        break
-
-                stdout, stderr = process.communicate()
+            def report_errors():
+                _, stderr = process.communicate()
                 if stderr:
                     print(f"Error: {stderr.strip()}")
 
-            output_thread = threading.Thread(target=handle_output, daemon=True)
-            output_thread.start()
+            threading.Thread(target=report_errors, daemon=True).start()
 
         except Exception as e:
             print(f"Error executing Python command: {e}")
@@ -116,7 +94,7 @@ class CommandExecutor:
         """Activate a macOS application."""
         activate_app(app_name, window)
 
-    def execute_iterm(self, command: str, window_title: str = '') -> None:
+    def execute_iterm(self, command: str) -> None:
         """Execute a command in a new iTerm window."""
         apple_script = f'''
         tell application "iTerm"
